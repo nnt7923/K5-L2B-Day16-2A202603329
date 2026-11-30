@@ -86,7 +86,26 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+**Nguồn và lý do chọn.** Nhóm dùng COCO val2017 (https://cocodataset.org, 5.000 ảnh). Bộ này có sẵn khung bao người do con người gán nên xác minh được tự động. Nó có nhiều người nhỏ, và các detector YOLO công khai không huấn luyện trên tập val. Nhóm không tự thu dữ liệu và không dùng dữ liệu diễn cảnh hay mô phỏng.
+
+**Cách chọn và chia tập** (`A/src/01_data.py`):
+- Lọc ảnh có ít nhất một nhãn `person` (category_id = 1): **2.693 ảnh**.
+- Xáo trộn với seed 16 rồi lấy **500 ảnh `dev`** (phát triển cách tìm, được xem nhãn) và **1.000 ảnh `pool`** (kho ứng viên). 1.193 ảnh còn lại không dùng và không đưa vào manifest. Dev và pool không trùng ảnh nào.
+- Nhãn pool không được xuất ra khi phát triển. `03_method.py` chỉ đọc `outputs/dev_gt.json`. Lệnh `verify` tự dừng nếu chưa có `outputs/locked_lists.json`.
+- Tham khảo trên dev (không tính trên pool để tránh lộ nhãn): 140/500 ảnh có ít nhất một người nhỏ (cao dưới 32 px, `iscrowd = 0`), gồm 441 trên tổng 2.074 người.
+
+**Quyền sử dụng:**
+- Nhãn COCO dùng giấy phép CC BY 4.0. Ảnh lấy từ Flickr, mỗi ảnh có giấy phép CC riêng (trường `license`), được ghi ở cột `license_ref` của `data_manifest.csv`.
+- Pool gồm: CC-BY-NC-SA 314, CC-BY-NC-ND 259, CC-BY 175, CC-BY-NC 125, CC-BY-SA 75, CC-BY-ND 51, No known copyright restrictions 1.
+- Mục đích dùng là bài lab (`approved_use = lab`), nên mọi ảnh đều để `rights_status = allowed`. `share_allowed = yes` chỉ đặt cho các giấy phép cho phép chia sẻ lại khi ghi nguồn (CC BY, CC BY-SA, No known copyright restrictions): 251/1.000 ảnh pool. Các giấy phép NC/ND để `review`. Ảnh minh họa trong báo cáo chỉ lấy từ ảnh `yes`, ghi tác giả và giấy phép, và không vẽ khung lên ảnh ND.
+- Repo không chứa ảnh gốc, chỉ có code tải và mã ảnh. Cột `checksum` (MD5) giúp kiểm tra lại đúng tệp ảnh.
+- Mô hình YOLOv8 (Ultralytics) dùng giấy phép AGPL-3.0, chỉ dùng để suy luận trong bài lab.
+
+**Giới hạn:**
+- COCO không có mã cảnh hay chuyến chụp, nên `group_id = unknown`. Vẫn có thể có ảnh gần giống nhau nằm ở cả dev và pool.
+- Nhãn COCO có thể thiếu người rất nhỏ hoặc có khung lệch. Những ca này được ghi trong mục "Phân tích lỗi".
+- Ngưỡng 32 px tính trên độ phân giải gốc (ảnh khoảng 640 px).
+- Tất cả là ảnh Flickr chụp thường ngày, không đại diện cho camera giám sát hay ảnh từ drone.
 
 ### Cài đặt và chạy lại
 
