@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 16 · Đề A · Hướng dẫn từng bước</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--mute:#5b6370;--line:#e3e3df;--acc:#2f6f5e;--acc2:#e8f2ee;--warn:#fff6e0;--warnline:#e9c46a;--code:#f1f3f2}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+  .wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+  header h1{margin:0 0 6px;font-size:28px}
+  header p{margin:0;color:var(--mute)}
+  .summary{background:var(--acc2);border-left:4px solid var(--acc);padding:14px 18px;border-radius:6px;margin:22px 0}
+  nav{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 20px;margin-bottom:26px}
+  nav h2{font-size:16px;margin:0 0 8px}
+  nav ol{margin:0;padding-left:22px;columns:2;column-gap:30px}
+  nav a{color:var(--acc);text-decoration:none}
+  nav a:hover{text-decoration:underline}
+  section.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:20px}
+  section.step h2{margin:0 0 4px;font-size:21px;display:flex;gap:10px;align-items:baseline}
+  .num{background:var(--acc);color:#fff;border-radius:6px;padding:1px 9px;font-size:16px}
+  .goal{color:var(--mute);margin:0 0 12px}
+  h3{font-size:16.5px;margin:18px 0 6px}
+  ul,ol{padding-left:22px}
+  li{margin:3px 0}
+  code{background:var(--code);padding:1px 5px;border-radius:4px;font-family:Consolas,"Cascadia Mono",monospace;font-size:14px}
+  pre{background:#1e2522;color:#e6ede9;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+  pre code{background:none;padding:0;color:inherit}
+  .note{background:var(--warn);border-left:4px solid var(--warnline);padding:10px 14px;border-radius:6px;margin:12px 0}
+  .out{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
+  .out b{color:var(--acc)}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#f0f2f1}
+  .check{list-style:none;padding-left:0}
+  .check li::before{content:"☐  ";color:var(--acc)}
+  footer{color:var(--mute);font-size:14px;text-align:center;margin-top:30px}
+  @media print{body{background:#fff}section.step{break-inside:avoid}nav ol{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Day 16 · Đề A: Tìm thêm ảnh có người nhỏ bị bỏ sót</h1>
+  <p>Hướng dẫn từng bước kèm các bước nhỏ, dùng COCO val2017 + YOLOv8 làm ví dụ.</p>
+</header>
+
+<div class="summary">
+  <b>Mục tiêu của đề:</b> tìm những ảnh có <b>người nhỏ</b> mà detector <b>bỏ sót</b>, rồi chứng minh cách tìm của nhóm (<code>proposed</code>) tìm được nhiều ảnh lỗi hơn <b>chọn ngẫu nhiên</b> (<code>baseline</code>). Hai cách chọn cùng <b>K</b> ảnh từ cùng một kho ứng viên.<br>
+  <b>Kết quả cần báo:</b> tỷ lệ ảnh có lỗi của mỗi cách (ghi cả tử số/mẫu số), mức chênh theo <b>điểm phần trăm</b>, và ít nhất <b>3 ảnh minh họa</b>.
+</div>
+
+<nav>
+  <h2>Mục lục</h2>
+  <ol>
+    <li><a href="#b0">Chuẩn bị</a></li>
+    <li><a href="#b1">Định nghĩa lỗi mục tiêu</a></li>
+    <li><a href="#b2">Chọn dữ liệu và chia tập</a></li>
+    <li><a href="#b3">Chạy detector</a></li>
+    <li><a href="#b4">Phát triển cách tìm trên tập dev</a></li>
+    <li><a href="#b5">Chọn K ảnh và khóa danh sách</a></li>
+    <li><a href="#b6">Mở nhãn và xác minh</a></li>
+    <li><a href="#b7">Tính kết quả và minh họa</a></li>
+    <li><a href="#b8">Điền các tệp nộp</a></li>
+    <li><a href="#b9">Viết báo cáo trong README</a></li>
+    <li><a href="#b10">Demo và nộp bài</a></li>
+    <li><a href="#check">Danh sách kiểm tra cuối</a></li>
+  </ol>
+</nav>
+
+<!-- BƯỚC 0 -->
+<section class="step" id="b0">
+  <h2><span class="num">0</span>Chuẩn bị</h2>
+  <p class="goal">Có thư mục bài nộp, môi trường chạy code và cách chia việc trong nhóm.</p>
+  <h3>0.1. Sao chép thư mục mẫu</h3>
+  <ul>
+    <li>Sao chép cả thư mục <code>A/</code>. <b>Giữ nguyên</b> tên tệp và tiêu đề cột CSV.</li>
+    <li>Gồm: <code>README.md</code>, <code>submission.json</code>, <code>data_manifest.csv</code>, <code>evidence/selected.csv</code>.</li>
+  </ul>
+  <h3>0.2. Tạo repo hoặc notebook</h3>
+  <ul>
+    <li>Tạo repo GitHub hoặc notebook Google Colab, và cho người chấm quyền xem.</li>
+    <li>Nên dùng Colab có GPU để chạy detector nhanh hơn.</li>
+  </ul>
+  <h3>0.3. Cài thư viện và ghi lại phiên bản</h3>
+<pre><code>!pip install ultralytics pycocotools
+import ultralytics, pycocotools, torch
+print(ultralytics.__version__, torch.__version__)   # ghi vào mục "Cài đặt và chạy lại"</code></pre>
+  <h3>0.4. Chia việc trong nhóm</h3>
+  <ul>
+    <li>Ví dụ: một người lo dữ liệu và quyền sử dụng, một người chạy detector và xác minh, một người làm cách tìm, một người viết báo cáo và chuẩn bị demo.</li>
+    <li>Ghi lại ai làm gì để điền mục "Demo và đóng góp".</li>
+  </ul>
+</section>
+
+<!-- BƯỚC 1 -->
+<section class="step" id="b1">
+  <h2><span class="num">1</span>Định nghĩa lỗi mục tiêu</h2>
+  <p class="goal">Chốt các định nghĩa trước khi làm, để ảnh nào cũng xác định được rõ là có lỗi hay không.</p>
+  <h3>1.1. Định nghĩa "người nhỏ"</h3>
+  <ul>
+    <li>Ví dụ: khung bao người (nhãn gốc) <b>cao dưới 32 px</b> theo độ phân giải gốc, và <code>iscrowd = 0</code>.</li>
+    <li>Cách khác: diện tích dưới 32×32 px, giống định nghĩa "small" của COCO. Chọn một cách và dùng thống nhất.</li>
+  </ul>
+  <h3>1.2. Định nghĩa "bỏ sót"</h3>
+  <ul>
+    <li>Một người nhỏ bị bỏ sót nếu <b>không có</b> dự đoán "person" nào có độ tin cậy ≥ <b>0,30</b> và IoU ≥ <b>0,50</b> với khung của người đó.</li>
+    <li>Một <b>ảnh có lỗi</b> là ảnh có <b>ít nhất 1</b> người nhỏ bị bỏ sót.</li>
+  </ul>
+  <h3>1.3. Chốt mô hình và các ngưỡng</h3>
+  <ul>
+    <li>Mô hình: ví dụ <code>yolov8n.pt</code> (Ultralytics, ghi rõ số phiên bản).</li>
+    <li>Kích thước đầu vào: ví dụ <code>imgsz=640</code>. Ngưỡng tin cậy 0,30. Ngưỡng IoU 0,50.</li>
+  </ul>
+  <h3>1.4. Đơn vị đánh giá và số K</h3>
+  <ul>
+    <li>Đơn vị đánh giá: <code>image</code> (mỗi ảnh tính một lần).</li>
+    <li>Chọn <b>K</b>, ví dụ 20 hoặc 30. K quá nhỏ thì kết quả dễ do may rủi.</li>
+  </ul>
+  <div class="out"><b>Kết quả:</b> một câu định nghĩa để ghi vào <code>protocol.target_failure</code>, và các ngưỡng để ghi vào <code>protocol.verification_rule</code>.</div>
+</section>
+
+<!-- BƯỚC 2 -->
+<section class="step" id="b2">
+  <h2><span class="num">2</span>Chọn dữ liệu và chia tập</h2>
+  <p class="goal">Có tập <code>dev</code> để phát triển cách tìm và kho <code>pool</code> để so sánh, tách riêng nhau và rõ quyền sử dụng.</p>
+  <h3>2.1. Tải dữ liệu COCO val2017</h3>
+  <ul>
+    <li><code>val2017.zip</code> (5.000 ảnh, khoảng 1 GB) và <code>annotations_trainval2017.zip</code> từ cocodataset.org.</li>
+    <li>Giải nén. Tệp nhãn cần dùng là <code>annotations/instances_val2017.json</code>.</li>
+  </ul>
+<pre><code>!wget -q http://images.cocodataset.org/zips/val2017.zip
+!wget -q http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+!unzip -q val2017.zip && unzip -q annotations_trainval2017.zip</code></pre>
+  <h3>2.2. Lọc ảnh có người</h3>
+<pre><code>from pycocotools.coco import COCO
+coco = COCO("annotations/instances_val2017.json")
+img_ids = sorted(coco.getImgIds(catIds=[1]))     # khoảng 2.700 ảnh có người
+print(len(img_ids))</code></pre>
+  <ul>
+    <li>Tùy chọn: chỉ giữ ảnh có ít nhất 1 người nhỏ. Nếu lọc thì ghi quy tắc này vào báo cáo.</li>
+  </ul>
+  <h3>2.3. Kiểm quyền sử dụng của từng ảnh</h3>
+  <table>
+    <tr><th>Mã <code>license</code></th><th>Giấy phép</th><th>Gợi ý <code>share_allowed</code></th></tr>
+    <tr><td>4, 5</td><td>CC BY, CC BY-SA</td><td><code>yes</code> (ghi nguồn)</td></tr>
+    <tr><td>7, 8</td><td>No known copyright restrictions, US Government Work</td><td><code>yes</code></td></tr>
+    <tr><td>1, 2, 3</td><td>CC BY-NC-SA, BY-NC, BY-NC-ND</td><td><code>review</code></td></tr>
+    <tr><td>6</td><td>CC BY-ND (không được sửa ảnh)</td><td><code>review</code>, không vẽ khung lên để minh họa</td></tr>
+  </table>
+  <ul>
+    <li>Ảnh không rõ quyền thì đặt <code>role = excluded</code>.</li>
+    <li>Nhãn COCO dùng giấy phép CC BY 4.0. Mô hình YOLOv8 dùng AGPL-3.0.</li>
+  </ul>
+  <h3>2.4. Chia tập dev và pool</h3>
+<pre><code>import random
+random.seed(16)
+ids = img_ids[:]
+random.shuffle(ids)
+dev_ids, pool_ids = ids[:500], ids[500:1500]</code></pre>
+  <ul>
+    <li><code>group_id</code> (mã cảnh): COCO không có, nên ghi <code>unknown</code>. Ghi vào báo cáo giới hạn là có thể có ảnh gần giống nhau ở cả hai tập.</li>
+  </ul>
+  <h3>2.5. Cất riêng nhãn của pool</h3>
+  <ul>
+    <li>Lưu nhãn của <code>pool</code> vào <code>pool_gt.json</code> và <b>không đọc</b> tệp này cho tới bước 6.</li>
+    <li>Ở bước 4 chỉ được dùng nhãn của <code>dev</code>.</li>
+  </ul>
+  <h3>2.6. Sinh <code>data_manifest.csv</code></h3>
+<pre><code>import csv
+lic = {l["id"]: l["name"] for l in coco.dataset["licenses"]}
+share = {4:"yes",5:"yes",7:"yes",8:"yes",1:"review",2:"review",3:"review",6:"review"}
+with open("data_manifest.csv","w",newline="",encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(["sample_id","source_name","source_url","source_version","source_item_id","access_date",
+                "license_ref","rights_status","approved_use","rights_checked_on","rights_checked_by",
+                "share_allowed","transformations","checksum","role","group_id"])
+    for role, lst in [("dev",dev_ids),("pool",pool_ids)]:
+        for i in lst:
+            im = coco.imgs[i]
+            w.writerow([f"img-{i:012d}","COCO","https://cocodataset.org","val2017",im["file_name"],
+                        "2026-11-30",lic[im["license"]],"allowed","lab","2026-11-30","TenNguoiKiem",
+                        share[im["license"]],"none","",role,"unknown"])</code></pre>
+  <h3>2.7. Ghi vào báo cáo</h3>
+  <ul>
+    <li>Lý do chọn COCO, quy tắc lọc, số ảnh dev/pool, seed dùng để chia, giấy phép và các giới hạn.</li>
+  </ul>
+  <div class="out"><b>Kết quả:</b> danh sách <code>dev_ids</code> và <code>pool_ids</code>, tệp <code>data_manifest.csv</code>, và <code>pool_gt.json</code> được cất riêng.</div>
+</section>
+
+<!-- BƯỚC 3 -->
+<section class="step" id="b3">
+  <h2><span class="num">3</span>Chạy detector</h2>
+  <p class="goal">Có dự đoán của mô hình trên cả dev và pool.</p>
+  <h3>3.1. Nạp mô hình</h3>
+<pre><code>from ultralytics import YOLO
+model = YOLO("yolov8n.pt")</code></pre>
+  <h3>3.2. Chạy với ngưỡng thấp để giữ cả dự đoán "mờ"</h3>
+  <ul>
+    <li>Chạy với <code>conf=0.05</code> để lưu cả những dự đoán độ tin cậy thấp. Cách tìm ở bước 4 có thể dùng chúng.</li>
+    <li>Khi xác minh ở bước 6 thì chỉ tính các dự đoán có độ tin cậy ≥ 0,30.</li>
+  </ul>
+<pre><code>import json
+def run(ids):
+    preds = {}
+    for i in ids:
+        r = model.predict(f"val2017/{coco.imgs[i]['file_name']}", conf=0.05, classes=[0],
+                          imgsz=640, verbose=False)[0]
+        preds[i] = [{"box": b.tolist(), "conf": float(c)}            # xyxy, tọa độ ảnh gốc
+                    for b, c in zip(r.boxes.xyxy.cpu(), r.boxes.conf.cpu())]
+    return preds
+pred_dev, pred_pool = run(dev_ids), run(pool_ids)
+json.dump({str(k):v for k,v in pred_pool.items()}, open("pred_pool.json","w"))</code></pre>
+  <h3>3.3. Ghi lại cấu hình</h3>
+  <ul><li>Phiên bản mô hình, <code>imgsz</code>, thiết bị chạy (CPU hay GPU), thời gian chạy.</li></ul>
+  <div class="out"><b>Kết quả:</b> <code>pred_dev</code>, <code>pred_pool.json</code>.</div>
+</section>
+
+<!-- BƯỚC 4 -->
+<section class="step" id="b4">
+  <h2><span class="num">4</span>Phát triển cách tìm trên tập dev</h2>
+  <p class="goal">Thiết kế một điểm số để xếp hạng ảnh theo khả năng có người nhỏ bị sót. <b>Chỉ dùng nhãn của dev.</b></p>
+  <h3>4.1. Viết hàm kiểm lỗi (dùng chung cho bước 6)</h3>
+<pre><code>def iou(a, b):
+    x1,y1 = max(a[0],b[0]), max(a[1],b[1]); x2,y2 = min(a[2],b[2]), min(a[3],b[3])
+    inter = max(0,x2-x1)*max(0,y2-y1)
+    ua = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - inter
+    return inter/ua if ua > 0 else 0
+
+def has_small_miss(img_id, preds, coco_gt, h_max=32, conf_t=0.30, iou_t=0.50):
+    anns = coco_gt.loadAnns(coco_gt.getAnnIds(imgIds=img_id, catIds=[1], iscrowd=False))
+    P = [p["box"] for p in preds if p["conf"] >= conf_t]
+    for a in anns:
+        x,y,w,h = a["bbox"]
+        if h &lt; h_max:
+            g = [x,y,x+w,y+h]
+            if not any(iou(g,p) >= iou_t for p in P):
+                return True
+    return False</code></pre>
+  <h3>4.2. Đo tỷ lệ lỗi nền trên dev</h3>
+  <ul><li>Tính trên dev có bao nhiêu % ảnh có lỗi. Đây là mức mà chọn ngẫu nhiên đạt được trung bình.</li></ul>
+  <h3>4.3. Thử các ý tưởng tính điểm</h3>
+  <table>
+    <tr><th>Ý tưởng</th><th>Điểm số của một ảnh</th></tr>
+    <tr><td>A. Dự đoán "mờ"</td><td>Số dự đoán người nhỏ có 0,05 ≤ conf &lt; 0,30 (mô hình thấy lờ mờ nhưng bị cắt ở ngưỡng)</td></tr>
+    <tr><td>B. Phóng to / cắt ô</td><td>Chạy lại với <code>imgsz=1280</code> hoặc cắt ô kiểu SAHI. Điểm = số người phát hiện thêm so với lần chạy 640</td></tr>
+    <tr><td>C. Cảnh đông người</td><td>Số dự đoán người, hoặc tỷ lệ khung nhỏ trong ảnh</td></tr>
+    <tr><td>D. Tìm ảnh tương tự</td><td>Độ tương đồng embedding CLIP với các ảnh lỗi đã tìm thấy ở dev</td></tr>
+  </table>
+<pre><code>def score_A(preds, h_max=32):
+    return sum(1 for p in preds
+               if 0.05 &lt;= p["conf"] &lt; 0.30 and (p["box"][3]-p["box"][1]) &lt; h_max)</code></pre>
+  <h3>4.4. So các ý tưởng trên dev</h3>
+  <ul>
+    <li>Với mỗi ý tưởng: xếp hạng ảnh dev, lấy top-K, đếm số ảnh có lỗi (precision@K).</li>
+    <li>Có thể kết hợp các điểm, ví dụ A + B.</li>
+  </ul>
+  <h3>4.5. Chốt cách tìm</h3>
+  <ul>
+    <li>Chọn ý tưởng tốt nhất trên dev và <b>không sửa thêm</b> sau khi đã chạy trên pool.</li>
+    <li>Ghi tên cách tìm vào <code>protocol.proposed.name</code>. Nếu cách tìm chạy tất định thì <code>seed = null</code>.</li>
+    <li>Ghi lý do chọn và ít nhất một tài liệu kỹ thuật đã đọc, ví dụ bài SAHI (Akyon và cs., 2022) hoặc tài liệu về active learning / failure mining.</li>
+  </ul>
+  <div class="out"><b>Kết quả:</b> một hàm tính điểm đã chốt, cùng bảng so sánh các ý tưởng trên dev (đưa vào báo cáo).</div>
+</section>
+
+<!-- BƯỚC 5 -->
+<section class="step" id="b5">
+  <h2><span class="num">5</span>Chọn K ảnh từ pool và khóa danh sách</h2>
+  <p class="goal">Hai cách chọn cùng K ảnh từ cùng kho pool, và chưa ai xem nhãn của pool.</p>
+  <h3>5.1. Baseline: chọn ngẫu nhiên</h3>
+<pre><code>K = 20
+rng = random.Random(16)            # seed ghi vào protocol.baseline.seed
+baseline = rng.sample(pool_ids, K)</code></pre>
+  <h3>5.2. Proposed: lấy top-K theo điểm</h3>
+<pre><code>proposed = sorted(pool_ids, key=lambda i: (-score_A(pred_pool[i]), i))[:K]</code></pre>
+  <h3>5.3. Lưu và khóa danh sách</h3>
+  <ul>
+    <li>Ghi hai danh sách ra tệp, ví dụ <code>locked_lists.json</code>, và commit lên repo (hoặc ghi thời điểm và mã hash) <b>trước khi</b> mở nhãn.</li>
+    <li>Ảnh có thể xuất hiện trong cả hai danh sách. Khi đó vẫn ghi ảnh ở cả hai danh sách.</li>
+  </ul>
+  <div class="out"><b>Kết quả:</b> hai danh sách K ảnh đã khóa.</div>
+</section>
+
+<!-- BƯỚC 6 -->
+<section class="step" id="b6">
+  <h2><span class="num">6</span>Mở nhãn và xác minh</h2>
+  <p class="goal">Xác định từng ảnh đã chọn có lỗi mục tiêu hay không.</p>
+  <h3>6.1. Mở nhãn của pool</h3>
+  <ul><li>Lúc này mới đọc <code>pool_gt.json</code> (hoặc nhãn COCO của các ảnh pool).</li></ul>
+  <h3>6.2. Kiểm tự động bằng hàm ở bước 4.1</h3>
+<pre><code>verified = {m: [has_small_miss(i, pred_pool[i], coco) for i in lst]
+            for m, lst in [("baseline", baseline), ("proposed", proposed)]}</code></pre>
+  <h3>6.3. Kiểm bằng mắt một số ca</h3>
+  <ul>
+    <li>Vẽ khung nhãn gốc (xanh) và khung dự đoán (đỏ) lên vài ảnh <code>true</code> và vài ảnh <code>false</code>.</li>
+    <li>Tìm các ca do <b>nhãn COCO sai hoặc thiếu</b>, và ghi chúng vào mục "Phân tích lỗi". Đừng tự sửa kết quả mà không ghi lại.</li>
+    <li>Đã bỏ qua các vùng <code>iscrowd = 1</code> (hàm ở 4.1 đã làm việc này).</li>
+  </ul>
+  <div class="out"><b>Kết quả:</b> giá trị <code>true</code>/<code>false</code> cho mỗi ảnh đã chọn.</div>
+</section>
+
+<!-- BƯỚC 7 -->
+<section class="step" id="b7">
+  <h2><span class="num">7</span>Tính kết quả và minh họa</h2>
+  <h3>7.1. Tỷ lệ ảnh lỗi của từng cách</h3>
+<pre><code>b, p = sum(verified["baseline"]), sum(verified["proposed"])
+print(f"baseline {b}/{K} = {b/K:.0%} | proposed {p}/{K} = {p/K:.0%} | chênh {100*(p-b)/K:+.0f} điểm %")</code></pre>
+  <h3>7.2. Bảng kết quả</h3>
+  <table>
+    <tr><th>Cách</th><th>Số ảnh lỗi / K</th><th>Tỷ lệ</th></tr>
+    <tr><td>baseline (ngẫu nhiên, seed 16)</td><td>b / K</td><td>…%</td></tr>
+    <tr><td>proposed (tên cách của nhóm)</td><td>p / K</td><td>…%</td></tr>
+    <tr><td colspan="2"><b>Chênh lệch</b></td><td>… điểm phần trăm</td></tr>
+  </table>
+  <ul><li>Nếu baseline bằng 0 thì chỉ báo chênh lệch, không tính "gấp mấy lần".</li></ul>
+  <h3>7.3. Tùy chọn: kiểm độ ổn định</h3>
+  <ul><li>Chạy baseline với nhiều seed khác nhau (ví dụ 100 seed) và báo trung bình cùng khoảng dao động. Phần này có thể dùng làm thử thách bổ sung.</li></ul>
+  <h3>7.4. Chọn ít nhất 3 ảnh minh họa</h3>
+  <ul>
+    <li>Nên có cả ca đúng (proposed tìm được lỗi) và ca sai (proposed chọn nhầm ảnh không có lỗi).</li>
+    <li><b>Chỉ dùng ảnh có <code>share_allowed = yes</code></b> và không dùng ảnh CC BY-ND để vẽ khung. Ghi nguồn và giấy phép dưới mỗi ảnh.</li>
+    <li>Lưu ảnh vào thư mục <code>evidence/</code>, ví dụ <code>evidence/vd1.jpg</code>.</li>
+  </ul>
+</section>
+
+<!-- BƯỚC 8 -->
+<section class="step" id="b8">
+  <h2><span class="num">8</span>Điền các tệp nộp</h2>
+  <h3>8.1. <code>submission.json</code></h3>
+<pre><code>{
+  "schema": "day16-codex-v1",
+  "group_id": "MA-NHOM-CUA-BAN",
+  "track": "A",
+  "status": "completed",
+  "protocol": {
+    "pool": "coco-val2017-person-pool1000",
+    "evaluation_unit": "image",
+    "baseline": { "name": "Lấy mẫu ngẫu nhiên", "seed": 16 },
+    "proposed": { "name": "Xếp hạng theo dự đoán người nhỏ độ tin cậy thấp", "seed": null },
+    "split_rule": "Ảnh COCO val2017 có người, xáo với seed 16: 500 ảnh dev, 1000 ảnh pool; không có mã cảnh.",
+    "verification_rule": "Mở nhãn COCO sau khi khóa danh sách. YOLOv8n, imgsz 640, ngưỡng tin cậy 0,30, IoU 0,50, bỏ iscrowd.",
+    "k": 20,
+    "target_failure": "Ảnh có ít nhất một người (nhãn gốc) cao dưới 32 px mà detector không phát hiện."
+  }
+}</code></pre>
+  <ul><li>Giữ nguyên <code>schema</code> và <code>track</code>. Nếu chưa xong thì ghi <code>status = "partial"</code> và nêu bước lỗi, log và hướng sửa trong báo cáo.</li></ul>
+  <h3>8.2. <code>data_manifest.csv</code></h3>
+  <ul>
+    <li>Sinh bằng code ở bước 2.6. Phải có <b>mọi</b> ảnh xuất hiện trong <code>selected.csv</code>, và các ảnh đó phải có <code>role = pool</code>.</li>
+  </ul>
+  <h3>8.3. <code>evidence/selected.csv</code></h3>
+<pre><code>with open("evidence/selected.csv","w",newline="",encoding="utf-8") as f:
+    w = csv.writer(f); w.writerow(["method","rank","sample_id","verified","reference"])
+    for m, lst in [("baseline", baseline), ("proposed", proposed)]:
+        for r, (i, v) in enumerate(zip(lst, verified[m]), 1):
+            w.writerow([m, r, f"img-{i:012d}", str(v).lower(), "README.md#doi-chung-va-ket-qua"])</code></pre>
+  <ul>
+    <li><code>rank</code> đánh từ 1 đến K riêng cho mỗi cách. <code>verified</code> ghi <code>true</code>/<code>false</code> bằng chữ thường.</li>
+    <li><code>sample_id</code> phải khớp với <code>data_manifest.csv</code>.</li>
+  </ul>
+  <h3>8.4. Kiểm tra định dạng</h3>
+  <ul><li>Mọi tệp CSV lưu dạng <b>UTF-8</b>, đúng tiêu đề cột và không đổi tên tệp. Mở lại các tệp để kiểm tra.</li></ul>
+</section>
+
+<!-- BƯỚC 9 -->
+<section class="step" id="b9">
+  <h2><span class="num">9</span>Viết báo cáo trong README (Khung báo cáo nộp bài)</h2>
+  <table>
+    <tr><th>Mục</th><th>Cần viết</th></tr>
+    <tr><td>Vấn đề và nghiên cứu</td><td>Phạm vi, giả thuyết (ví dụ "dự đoán người nhỏ độ tin cậy thấp báo hiệu bỏ sót"), ít nhất 1 tài liệu kỹ thuật đáng tin cậy, lý do chọn phương pháp.</td></tr>
+    <tr><td>Dữ liệu và quyền sử dụng</td><td>Lý do chọn COCO, cách chia, số ảnh dev/pool, giới hạn (không có mã cảnh, nhãn có thể thiếu), giấy phép của ảnh, nhãn và mô hình.</td></tr>
+    <tr><td>Cài đặt và chạy lại</td><td>Phiên bản thư viện, thứ tự ô notebook hoặc lệnh, cấu hình, và một bước có thể chạy lại khi demo.</td></tr>
+    <tr><td>Đối chứng và kết quả</td><td>Mô tả baseline, điều kiện so sánh (cùng pool, cùng K), bảng kết quả kèm tử số/mẫu số, đơn vị đếm, đường dẫn tới <code>evidence/</code>, 3 ảnh minh họa.</td></tr>
+    <tr><td>Phân tích lỗi và bước tiếp theo</td><td>Ít nhất 1 ca sai hoặc 1 giới hạn (ví dụ nhãn COCO thiếu, hoặc người bị che khuất), cách xử lý hoặc kiểm chứng tiếp.</td></tr>
+    <tr><td>Demo và đóng góp</td><td>Mỗi thành viên làm gì, bước đã demo, lời giải thích một ca sai, thử thách bổ sung (nếu có).</td></tr>
+  </table>
+  <div class="note">Xóa các dòng hướng dẫn trong ngoặc vuông <code>[...]</code> và thay bằng nội dung thật của nhóm.</div>
+</section>
+
+<!-- BƯỚC 10 -->
+<section class="step" id="b10">
+  <h2><span class="num">10</span>Demo và nộp bài</h2>
+  <h3>10.1. Chuẩn bị demo</h3>
+  <ul>
+    <li>Chọn 1 bước chạy lại trực tiếp được, ví dụ ô tính kết quả từ <code>selected.csv</code>, hoặc chạy detector trên 1 ảnh và vẽ khung.</li>
+    <li>Chuẩn bị lời giải thích cho 1 ca sai.</li>
+  </ul>
+  <h3>10.2. Đóng gói</h3>
+  <ul>
+    <li>Repo hoặc notebook gồm: code, <code>README.md</code>, <code>submission.json</code>, <code>data_manifest.csv</code>, <code>evidence/selected.csv</code>, ảnh minh họa.</li>
+    <li>Không đưa cả bộ ảnh COCO lên repo. Chỉ để code tải dữ liệu.</li>
+  </ul>
+  <h3>10.3. Gửi link</h3>
+  <ul><li>Kiểm tra người chấm mở được link. Xem thông báo của Lab Coach về kênh nộp, hạn nộp và ai trong nhóm gửi link.</li></ul>
+</section>
+
+<!-- CHECKLIST -->
+<section class="step" id="check">
+  <h2><span class="num">✓</span>Danh sách kiểm tra cuối</h2>
+  <ul class="check">
+    <li>Định nghĩa người nhỏ, bỏ sót, mô hình và các ngưỡng đã ghi trong <code>protocol</code>.</li>
+    <li>Dev tách khỏi pool. Cách tìm chỉ được phát triển trên dev.</li>
+    <li>Danh sách K ảnh đã khóa <b>trước</b> khi mở nhãn pool.</li>
+    <li>Baseline và proposed dùng cùng K, cùng pool. Baseline có seed.</li>
+    <li><code>selected.csv</code> có 2×K dòng, rank từ 1 đến K cho mỗi cách, <code>verified</code> là true/false.</li>
+    <li>Mọi <code>sample_id</code> trong selected.csv có trong manifest và có <code>role = pool</code>.</li>
+    <li>Kết quả có tử số/mẫu số và chênh lệch theo điểm phần trăm.</li>
+    <li>Có ≥ 3 ảnh minh họa, tất cả đều được phép chia sẻ.</li>
+    <li>README đã điền đủ 6 mục, không còn dòng <code>[...]</code>.</li>
+    <li><code>status</code> là <code>completed</code> hoặc <code>partial</code>. CSV lưu UTF-8. Link mở được.</li>
+  </ul>
+</section>
+
+<footer>Day 16 · Đề A · Hướng dẫn tham khảo. Thay số liệu, tên và mã nhóm bằng dữ liệu thật của nhóm.</footer>
+</div>
+</body>
+</html>

@@ -4,19 +4,19 @@
   "track": "A",
   "status": "draft",
   "protocol": {
-    "pool": "",
+    "pool": "coco-val2017-person-pool1000",
     "evaluation_unit": "image",
     "baseline": {
-      "name": "",
-      "seed": null
+      "name": "Lấy mẫu ngẫu nhiên",
+      "seed": 16
     },
     "proposed": {
-      "name": "",
+      "name": "TODO: tên cách tìm sau khi TV3 chốt",
       "seed": null
     },
-    "split_rule": "",
-    "verification_rule": "",
-    "k": null,
-    "target_failure": ""
+    "split_rule": "Ảnh COCO val2017 có người, xáo với seed 16: 500 ảnh dev, 1000 ảnh pool. COCO không có mã cảnh nên group_id=unknown.",
+    "verification_rule": "Mở nhãn COCO sau khi khóa danh sách. YOLOv8n (Ultralytics), imgsz 640, ngưỡng tin cậy 0,30, IoU 0,50, bỏ vùng iscrowd.",
+    "k": 20,
+    "target_failure": "Ảnh có ít nhất một người (nhãn gốc COCO, iscrowd=0) cao dưới 32 px mà detector không phát hiện ở ngưỡng tin cậy 0,30 và IoU 0,50."
   }
 }

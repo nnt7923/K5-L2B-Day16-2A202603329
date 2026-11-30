@@ -1,0 +1,9 @@
+# Dữ liệu COCO và trọng số mô hình: KHÔNG push lên repo
+data/
+*.zip
+*.pt
+# Ảnh minh họa chưa được phép chia sẻ
+A/outputs/private/
+__pycache__/
+.ipynb_checkpoints/
+.venv/

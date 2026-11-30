@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 16 · Đề A · Phân việc nhóm 4 người</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--mute:#5b6370;--line:#e3e3df;--acc:#2f6f5e;--acc2:#e8f2ee;
+        --c1:#2f6f9e;--c2:#a0522d;--c3:#6a4c93;--c4:#2f6f5e;--warn:#fff6e0;--warnline:#e9c46a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  h1{margin:0 0 6px;font-size:28px}
+  .sub{color:var(--mute);margin:0 0 20px}
+  h2{font-size:21px;margin:30px 0 12px}
+  h3{font-size:17px;margin:0 0 6px}
+  .summary{background:var(--acc2);border-left:4px solid var(--acc);padding:14px 18px;border-radius:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;border-top:5px solid var(--c,var(--acc))}
+  .card .role{color:var(--mute);font-size:14px;margin:-2px 0 10px}
+  .card ul{padding-left:18px;margin:6px 0}
+  .card li{margin:2px 0;font-size:14.5px}
+  .lbl{font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:10px}
+  .t1{--c:var(--c1)}.t2{--c:var(--c2)}.t3{--c:var(--c3)}.t4{--c:var(--c4)}
+  table{border-collapse:collapse;width:100%;background:var(--card);font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f0f2f1}
+  td.c{text-align:center;font-weight:600}
+  .P{color:#fff;background:var(--acc);border-radius:4px;padding:1px 7px;font-size:13px}
+  .H{color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 6px;font-size:13px}
+  .phase{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:12px}
+  .phase h3 span{color:var(--mute);font-weight:400;font-size:14px}
+  .phase .row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+  .phase .cell{border-left:4px solid var(--c);padding:4px 10px;font-size:14px;background:#fafbfa;border-radius:4px}
+  .phase .cell b{display:block;font-size:13px;color:var(--c)}
+  .gate{background:var(--warn);border-left:4px solid var(--warnline);padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14.5px}
+  code{background:#f1f3f2;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:13.5px}
+  .check{list-style:none;padding-left:0}
+  .check li::before{content:"☐  ";color:var(--c,var(--acc))}
+  .tip li{margin:4px 0}
+  @media (max-width:760px){.phase .row{grid-template-columns:1fr 1fr}}
+  @media print{body{background:#fff}.card,.phase{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Day 16 · Đề A: Phân việc nhóm 4 người</h1>
+<p class="sub">Đi kèm tệp "Hướng dẫn từng bước". Số bước (0–10) trong tệp này khớp với số bước trong tệp hướng dẫn.</p>
+
+<div class="summary">
+  <b>Nguyên tắc chia việc:</b> mỗi người <b>phụ trách chính</b> một phần code, <b>viết một mục báo cáo</b> và <b>trình bày một phần demo</b>. Ai cũng cần hiểu toàn bài để trả lời câu hỏi của người chấm.<br>
+  <b>Quy tắc bắt buộc:</b> TV3 (người làm cách tìm) <b>không được xem nhãn pool</b> cho tới khi danh sách K ảnh đã khóa. TV1 giữ tệp <code>pool_gt.json</code>.
+</div>
+
+<h2>1. Vai trò từng người</h2>
+<div class="grid">
+  <div class="card t1">
+    <h3>TV1 · Dữ liệu và quyền sử dụng</h3>
+    <p class="role">Người giữ nhãn pool</p>
+    <div class="lbl">Việc chính</div>
+    <ul>
+      <li>Bước 2: tải COCO val2017, lọc ảnh có người, chia dev/pool (seed cố định)</li>
+      <li>Kiểm giấy phép từng ảnh, gán <code>share_allowed</code></li>
+      <li>Cất <code>pool_gt.json</code>, chỉ giao cho TV2 sau khi danh sách đã khóa</li>
+      <li>Bước 8.2: sinh <code>data_manifest.csv</code></li>
+      <li>Kiểm quyền của 3 ảnh minh họa trước khi đưa vào báo cáo</li>
+    </ul>
+    <div class="lbl">Mục báo cáo</div>
+    <ul><li>Dữ liệu và quyền sử dụng</li></ul>
+    <div class="lbl">Phần demo</div>
+    <ul><li>Cách chia tập và lý do tách dev khỏi pool</li></ul>
+  </div>
+
+  <div class="card t2">
+    <h3>TV2 · Detector và xác minh</h3>
+    <p class="role">Người viết phần lõi đánh giá</p>
+    <div class="lbl">Việc chính</div>
+    <ul>
+      <li>Bước 0.3: dựng môi trường, ghi phiên bản thư viện</li>
+      <li>Bước 1: soạn bản nháp định nghĩa và các ngưỡng để cả nhóm chốt</li>
+      <li>Bước 3: chạy YOLOv8 trên dev và pool, lưu dự đoán</li>
+      <li>Bước 4.1: viết hàm IoU và <code>has_small_miss</code></li>
+      <li>Bước 6: mở nhãn pool, xác minh tự động, rồi kiểm bằng mắt</li>
+    </ul>
+    <div class="lbl">Mục báo cáo</div>
+    <ul><li>Cài đặt và chạy lại</li><li>Phân tích lỗi (viết cùng TV3)</li></ul>
+    <div class="lbl">Phần demo</div>
+    <ul><li>Chạy lại trực tiếp: detector trên 1 ảnh và vẽ khung</li></ul>
+  </div>
+
+  <div class="card t3">
+    <h3>TV3 · Cách tìm của nhóm (proposed)</h3>
+    <p class="role">Chỉ làm trên tập dev</p>
+    <div class="lbl">Việc chính</div>
+    <ul>
+      <li>Đọc tài liệu (SAHI, failure mining) và chọn hướng làm</li>
+      <li>Bước 4.2–4.4: thử các ý tưởng A/B/C/D trên dev, đo precision@K</li>
+      <li>Bước 4.5: chốt hàm tính điểm</li>
+      <li>Bước 5.2: chọn top-K từ pool</li>
+      <li>Bước 6.3: cùng TV2 xem các ca proposed chọn sai</li>
+    </ul>
+    <div class="lbl">Mục báo cáo</div>
+    <ul><li>Vấn đề và nghiên cứu</li><li>Phân tích lỗi (viết cùng TV2)</li></ul>
+    <div class="lbl">Phần demo</div>
+    <ul><li>Giải thích ý tưởng của cách tìm và <b>một ca sai</b></li></ul>
+  </div>
+
+  <div class="card t4">
+    <h3>TV4 · Đối chứng, kết quả và nộp bài</h3>
+    <p class="role">Nhóm trưởng, điều phối</p>
+    <div class="lbl">Việc chính</div>
+    <ul>
+      <li>Bước 0.2: dựng repo hoặc notebook chung, khung README</li>
+      <li>Bước 5.1 và 5.3: chọn baseline ngẫu nhiên (seed), khóa cả 2 danh sách</li>
+      <li>Bước 7: tính tỷ lệ, chênh lệch, kiểm độ ổn định (tùy chọn), vẽ 3 ảnh minh họa</li>
+      <li>Bước 8.1, 8.3, 8.4: <code>submission.json</code>, <code>selected.csv</code>, kiểm UTF-8</li>
+      <li>Bước 9–10: ghép README, gửi link</li>
+    </ul>
+    <div class="lbl">Mục báo cáo</div>
+    <ul><li>Đối chứng và kết quả</li><li>Demo và đóng góp (ghép từ cả nhóm)</li></ul>
+    <div class="lbl">Phần demo</div>
+    <ul><li>Bảng kết quả và cách đọc mức chênh theo điểm phần trăm</li></ul>
+  </div>
+</div>
+
+<h2>2. Bảng phân công theo bước</h2>
+<p><span class="P">C</span> = phụ trách chính &nbsp; <span class="H">H</span> = hỗ trợ / kiểm lại</p>
+<table>
+  <tr><th>Bước</th><th>Nội dung</th><th>TV1</th><th>TV2</th><th>TV3</th><th>TV4</th></tr>
+  <tr><td>0</td><td>Chuẩn bị: repo, môi trường, chia việc</td><td class="c"></td><td class="c"><span class="P">C</span> môi trường</td><td class="c"></td><td class="c"><span class="P">C</span> repo</td></tr>
+  <tr><td>1</td><td>Định nghĩa lỗi, ngưỡng, K</td><td class="c"><span class="H">H</span></td><td class="c"><span class="P">C</span></td><td class="c"><span class="H">H</span></td><td class="c"><span class="H">H</span></td></tr>
+  <tr><td>2</td><td>Dữ liệu, quyền sử dụng, chia dev/pool</td><td class="c"><span class="P">C</span></td><td class="c"></td><td class="c"></td><td class="c"><span class="H">H</span></td></tr>
+  <tr><td>3</td><td>Chạy detector</td><td class="c"></td><td class="c"><span class="P">C</span></td><td class="c"></td><td class="c"></td></tr>
+  <tr><td>4.1</td><td>Hàm IoU / kiểm lỗi</td><td class="c"></td><td class="c"><span class="P">C</span></td><td class="c"><span class="H">H</span></td><td class="c"></td></tr>
+  <tr><td>4.2–4.5</td><td>Phát triển cách tìm trên dev</td><td class="c"></td><td class="c"><span class="H">H</span></td><td class="c"><span class="P">C</span></td><td class="c"></td></tr>
+  <tr><td>5</td><td>Chọn K ảnh và khóa danh sách</td><td class="c"></td><td class="c"></td><td class="c"><span class="P">C</span> proposed</td><td class="c"><span class="P">C</span> baseline, khóa</td></tr>
+  <tr><td>6</td><td>Mở nhãn và xác minh</td><td class="c"><span class="H">H</span> giao nhãn</td><td class="c"><span class="P">C</span></td><td class="c"><span class="H">H</span> xem ca sai</td><td class="c"></td></tr>
+  <tr><td>7</td><td>Kết quả và minh họa</td><td class="c"><span class="H">H</span> kiểm quyền ảnh</td><td class="c"></td><td class="c"></td><td class="c"><span class="P">C</span></td></tr>
+  <tr><td>8</td><td>Điền tệp nộp</td><td class="c"><span class="P">C</span> manifest</td><td class="c"></td><td class="c"></td><td class="c"><span class="P">C</span> JSON, selected</td></tr>
+  <tr><td>9</td><td>Báo cáo README</td><td class="c"><span class="P">C</span> 1 mục</td><td class="c"><span class="P">C</span> 1,5 mục</td><td class="c"><span class="P">C</span> 1,5 mục</td><td class="c"><span class="P">C</span> 2 mục + ghép</td></tr>
+  <tr><td>10</td><td>Demo và nộp</td><td class="c"><span class="P">C</span> 1 phần</td><td class="c"><span class="P">C</span> 1 phần</td><td class="c"><span class="P">C</span> 1 phần</td><td class="c"><span class="P">C</span> 1 phần + gửi link</td></tr>
+</table>
+
+<h2>3. Tiến trình theo giai đoạn</h2>
+
+<div class="phase">
+  <h3>Giai đoạn 1: Khởi động <span>(cả nhóm, khoảng 30 phút)</span></h3>
+  <p style="margin:4px 0">Cùng chốt bước 1: định nghĩa người nhỏ (&lt; 32 px), bỏ sót (conf 0,30, IoU 0,50), mô hình, K, định dạng <code>sample_id</code> (ví dụ <code>img-000000000139</code>).</p>
+</div>
+
+<div class="phase">
+  <h3>Giai đoạn 2: Làm song song</h3>
+  <div class="row">
+    <div class="cell t1"><b>TV1</b>Tải COCO, lọc ảnh, chia dev/pool, kiểm giấy phép, cất nhãn pool</div>
+    <div class="cell t2"><b>TV2</b>Cài môi trường, viết hàm IoU và kiểm lỗi, thử YOLO trên vài ảnh</div>
+    <div class="cell t3"><b>TV3</b>Đọc tài liệu, viết sẵn code cho các ý tưởng tính điểm</div>
+    <div class="cell t4"><b>TV4</b>Dựng repo/notebook, khung README, code xuất CSV/JSON, code baseline</div>
+  </div>
+  <div class="gate"><b>Bàn giao 1:</b> TV1 gửi <code>dev_ids</code>, <code>pool_ids</code> (kèm seed) cho TV2, TV3, TV4. Gửi <b>nhãn dev</b> cho TV3. <b>Giữ lại</b> nhãn pool.</div>
+</div>
+
+<div class="phase">
+  <h3>Giai đoạn 3: Chạy mô hình và phát triển cách tìm</h3>
+  <div class="row">
+    <div class="cell t1"><b>TV1</b>Sinh <code>data_manifest.csv</code>, bắt đầu viết mục "Dữ liệu"</div>
+    <div class="cell t2"><b>TV2</b>Chạy detector trên dev và pool, lưu <code>pred_dev</code>, <code>pred_pool.json</code></div>
+    <div class="cell t3"><b>TV3</b>Thử các ý tưởng trên dev, so precision@K, chốt hàm điểm</div>
+    <div class="cell t4"><b>TV4</b>Viết mục "Đối chứng" phần phương pháp, chuẩn bị bảng kết quả trống</div>
+  </div>
+  <div class="gate"><b>Bàn giao 2:</b> TV2 gửi <code>pred_pool.json</code> cho TV3 và TV4. TV3 gửi hàm điểm đã chốt kèm bảng so sánh trên dev.</div>
+</div>
+
+<div class="phase">
+  <h3>Giai đoạn 4: Chọn và khóa danh sách</h3>
+  <div class="row">
+    <div class="cell t1"><b>TV1</b>Xác nhận các ảnh được chọn đều có <code>role = pool</code></div>
+    <div class="cell t2"><b>TV2</b>Chờ, chưa mở nhãn</div>
+    <div class="cell t3"><b>TV3</b>Chọn top-K proposed</div>
+    <div class="cell t4"><b>TV4</b>Chọn K baseline ngẫu nhiên (seed), lưu <code>locked_lists.json</code>, commit kèm thời điểm</div>
+  </div>
+  <div class="gate"><b>Cổng kiểm soát:</b> danh sách đã commit lên repo thì TV1 mới giao <code>pool_gt.json</code> cho TV2.</div>
+</div>
+
+<div class="phase">
+  <h3>Giai đoạn 5: Xác minh và kết quả</h3>
+  <div class="row">
+    <div class="cell t1"><b>TV1</b>Kiểm quyền của các ảnh dự kiến minh họa</div>
+    <div class="cell t2"><b>TV2</b>Xác minh tự động, rồi kiểm bằng mắt các ca true/false</div>
+    <div class="cell t3"><b>TV3</b>Cùng TV2 xem các ca proposed chọn sai, ghi nguyên nhân</div>
+    <div class="cell t4"><b>TV4</b>Tính tỷ lệ, chênh lệch, vẽ 3 ảnh minh họa, xuất <code>selected.csv</code></div>
+  </div>
+  <div class="gate"><b>Bàn giao 3:</b> TV2 gửi danh sách <code>verified</code> cho TV4. TV1 xác nhận 3 ảnh minh họa được phép chia sẻ.</div>
+</div>
+
+<div class="phase">
+  <h3>Giai đoạn 6: Hoàn thiện <span>(cả nhóm)</span></h3>
+  <div class="row">
+    <div class="cell t1"><b>TV1</b>Hoàn thiện mục "Dữ liệu và quyền sử dụng"</div>
+    <div class="cell t2"><b>TV2</b>Hoàn thiện mục "Cài đặt và chạy lại", phần lỗi do nhãn/detector</div>
+    <div class="cell t3"><b>TV3</b>Hoàn thiện mục "Vấn đề và nghiên cứu", phần lỗi do cách tìm</div>
+    <div class="cell t4"><b>TV4</b>Ghép README, <code>submission.json</code> (status), chạy danh sách kiểm tra cuối, gửi link</div>
+  </div>
+  <div class="gate"><b>Tập demo:</b> mỗi người trình bày phần của mình khoảng 1–2 phút. Ai cũng tự giải thích được ít nhất 1 ca sai.</div>
+</div>
+
+<h2>4. Danh sách kiểm tra của từng người</h2>
+<div class="grid">
+  <div class="card t1"><h3>TV1</h3><ul class="check" style="--c:var(--c1)">
+    <li>Seed chia tập đã ghi lại</li>
+    <li>Dev và pool không trùng ảnh</li>
+    <li>Mọi ảnh trong manifest đều có giấy phép và <code>share_allowed</code></li>
+    <li>Ảnh không rõ quyền đã xếp vào <code>excluded</code></li>
+    <li>Chỉ giao nhãn pool sau khi danh sách đã khóa</li>
+    <li>Manifest lưu UTF-8, đúng tiêu đề cột</li>
+  </ul></div>
+  <div class="card t2"><h3>TV2</h3><ul class="check" style="--c:var(--c2)">
+    <li>Đã ghi phiên bản ultralytics, torch, mô hình, imgsz</li>
+    <li>Dự đoán lưu cả conf thấp (≥ 0,05)</li>
+    <li>Hàm kiểm lỗi bỏ qua <code>iscrowd</code></li>
+    <li>Đã kiểm bằng mắt ít nhất 5 ca</li>
+    <li>Có 1 bước chạy lại được khi demo</li>
+  </ul></div>
+  <div class="card t3"><h3>TV3</h3><ul class="check" style="--c:var(--c3)">
+    <li>Chỉ dùng nhãn dev khi phát triển</li>
+    <li>Có bảng so sánh các ý tưởng trên dev</li>
+    <li>Hàm điểm đã chốt trước khi chạy trên pool</li>
+    <li>Có ít nhất 1 tài liệu kỹ thuật được trích dẫn</li>
+    <li>Giải thích được 1 ca proposed chọn sai</li>
+  </ul></div>
+  <div class="card t4"><h3>TV4</h3><ul class="check" style="--c:var(--c4)">
+    <li>Baseline và proposed cùng K, cùng pool</li>
+    <li>Danh sách đã commit trước khi mở nhãn</li>
+    <li><code>selected.csv</code> có 2×K dòng, rank từ 1 đến K</li>
+    <li>Kết quả ghi tử số/mẫu số và điểm %</li>
+    <li>README hết dòng <code>[...]</code>, status đúng</li>
+    <li>Người chấm mở được link</li>
+  </ul></div>
+</div>
+
+<h2>5. Mẹo phối hợp</h2>
+<ul class="tip">
+  <li>Dùng <b>một repo chung</b>, mỗi người một tệp hoặc thư mục: <code>01_data.py</code> (TV1), <code>02_detect_verify.py</code> (TV2), <code>03_method.py</code> (TV3), <code>04_results.py</code> (TV4).</li>
+  <li>Thống nhất tên tệp trung gian: <code>splits.json</code>, <code>pred_pool.json</code>, <code>locked_lists.json</code>, <code>verified.json</code>.</li>
+  <li>Mỗi lần bàn giao thì nhắn vào nhóm chat kèm link commit, để làm bằng chứng cho quy trình "khóa trước, mở nhãn sau".</li>
+  <li>Nếu một người bị trễ: TV4 điều phối lại. TV2 và TV3 có thể đổi phần hỗ trợ cho nhau vì hai phần liên quan chặt.</li>
+  <li>Ghi chép đóng góp ngay trong lúc làm để điền mục "Demo và đóng góp".</li>
+</ul>
+
+</div>
+</body>
+</html>
