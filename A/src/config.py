@@ -3,7 +3,7 @@ from pathlib import Path
 
 A_DIR = Path(__file__).resolve().parents[1]        # thư mục A/
 REPO = A_DIR.parent
-DATA = REPO / "data"                               # bị .gitignore
+DATA = A_DIR / "data"                              # A/data/, bị .gitignore
 COCO_IMG = DATA / "val2017"
 COCO_ANN = DATA / "annotations" / "instances_val2017.json"
 OUT = A_DIR / "outputs"
@@ -12,7 +12,7 @@ EVIDENCE = A_DIR / "evidence"
 # --- Chia tập (TV1) ---
 SPLIT_SEED = 16
 N_DEV, N_POOL = 500, 1000
-RIGHTS_CHECKER = "TV1-ho-ten"                      # TODO: tên người kiểm quyền
+RIGHTS_CHECKER = "TV1-Lê Hoàng Đức"                      # TODO: tên người kiểm quyền
 
 # --- Định nghĩa lỗi và detector (TV2) ---
 PERSON_CAT = 1          # category_id của person trong COCO

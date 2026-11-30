@@ -15,6 +15,6 @@ Cài: `pip install -r requirements.txt` (chạy ở thư mục gốc repo). Mọ
 
 Quy tắc:
 - `03_method.py` chỉ đọc nhãn **dev**. Lệnh `verify` tự dừng nếu chưa có `locked_lists.json`.
-- Dữ liệu COCO tải vào `data/` (đã .gitignore). Không push ảnh COCO hay tệp `.pt`.
+- Dữ liệu COCO đặt ở `A/data/` (đã .gitignore). Không push ảnh COCO hay tệp `.pt`.
 - Ảnh minh họa không có `share_allowed=yes` sẽ được lưu vào `outputs/private/` (không push).
 - Mỗi người làm trên nhánh riêng (`tv1-data`, `tv2-detect`, `tv3-method`, `tv4-results`), rồi tạo pull request vào `main`.
