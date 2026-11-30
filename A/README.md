@@ -180,12 +180,78 @@ python A/src/demo_one_image.py 364884
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+**Đối chứng.** Chọn ngẫu nhiên K ảnh từ pool (`random.Random(16).sample`), seed 16.
+
+**Điều kiện so sánh.**
+- Hai cách dùng cùng pool 1.000 ảnh, cùng K = 20, cùng dự đoán YOLOv8n (`outputs/pred_pool.json`) và cùng quy tắc xác minh.
+- Đơn vị đếm là **ảnh**. Một ảnh là "có lỗi" (`verified = true`) khi có ít nhất một người nhỏ bị bỏ sót.
+- Hai danh sách được khóa ở `outputs/locked_lists.json` (commit `cec8831`, `locked_at` 2026-11-30T10:41:04 UTC, sha256 `3311f206d2bca0d3191e91f60e98562a04b050e9954549df072ef08bd887087c`), **trước** commit xác minh `ecb0498`. Hai danh sách không trùng ảnh nào.
+
+**Kết quả** (`python A/src/04_results.py report`):
+
+| Cách | Ảnh có lỗi / K | Tỷ lệ |
+|---|---|---|
+| baseline (ngẫu nhiên, seed 16) | 4/20 | 20% |
+| proposed (AC: dự đoán mờ + mật độ người nhỏ) | 15/20 | 75% |
+| **Chênh lệch** | | **+55 điểm phần trăm** |
+
+- Tham chiếu: tỷ lệ lỗi trên toàn pool là 225/1.000 = 22,5%. Kỳ vọng của chọn ngẫu nhiên là 4,5/20, và baseline seed 16 (4/20) nằm đúng mức này.
+- Theo thứ hạng của proposed: @5 = 5/5, @10 = 9/10, @15 = 13/15, @20 = 15/20. Năm ca sai nằm ở hạng 10, 11, 18, 19, 20.
+- **Kiểm tra may rủi (thử thách bổ sung).** Nếu chọn ngẫu nhiên 20 ảnh từ pool (225 ảnh lỗi / 1.000), số ảnh lỗi tuân theo phân phối siêu bội. Khoảng 95% là 1–8 ảnh, và xác suất đạt ≥ 15/20 chỉ khoảng 6,7 × 10⁻⁷. Kết quả 15/20 vì vậy gần như không thể do may rủi. Đây chỉ là một lần chọn với K = 20, nên con số 75% vẫn có sai số lớn.
+
+**Bằng chứng.**
+- [`evidence/selected.csv`](evidence/selected.csv): 20 dòng mỗi cách, rank 1–20.
+- [`outputs/verified.json`](outputs/verified.json): số người nhỏ bị bỏ sót của từng ảnh.
+- [`outputs/locked_lists.json`](outputs/locked_lists.json), [`outputs/proposed.json`](outputs/proposed.json).
+- Kiểm bằng mắt 8 ca pool: [`docs/tv2-phan-tich-loi-detector.md`](docs/tv2-phan-tich-loi-detector.md).
+
+**Ảnh minh họa** (`04_results.py draw`). Màu khung: đỏ là người nhỏ bị bỏ sót, xanh lá là người nhỏ đã phát hiện, xanh dương là dự đoán có conf ≥ 0,30. Chỉ dùng ảnh có `share_allowed = yes` (CC BY 2.0), không chỉnh sửa gì ngoài việc vẽ khung.
+
+| Ảnh | Cách / hạng | Kết quả | Nhận xét |
+|---|---|---|---|
+| ![](evidence/vd_266892.jpg) | proposed #3 | đúng, 4 người nhỏ bị sót | Khán giả sân tennis sau tường chắn. Nhiều khuôn mặt được phát hiện nhưng vài người vẫn bị sót. |
+| ![](evidence/vd_356387.jpg) | proposed #4 | đúng, 7 người nhỏ bị sót | Phố đông, người đi bộ ở xa chỉ cao 15–30 px. |
+| ![](evidence/vd_231508.jpg) | proposed #7 | đúng, 3 người nhỏ bị sót | Khán giả trên khán đài sau sân bóng chày. |
+| ![](evidence/vd_239773.jpg) | baseline #9 | không có lỗi | Cận cảnh hai người lớn, không có người nhỏ: dạng ảnh mà chọn ngẫu nhiên hay gặp. |
+
+Nguồn ảnh (COCO val2017, Flickr, CC BY 2.0): [266892](http://farm6.staticflickr.com/5326/9257068408_181b1a4028_z.jpg), [356387](http://farm4.staticflickr.com/3013/3055048577_d0063c6acb_z.jpg), [231508](http://farm3.staticflickr.com/2518/3693441995_2118879151_z.jpg), [239773](http://farm3.staticflickr.com/2458/3883298746_df92113101_z.jpg). Năm ca proposed chọn sai đều mang giấy phép NC (`share_allowed = review`), nên chỉ được mô tả bằng lời ở mục dưới.
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+(Tổng hợp từ [`docs/tv2-phan-tich-loi-detector.md`](docs/tv2-phan-tich-loi-detector.md) của TV2 và phần kiểm tra ca sai của TV3.)
+
+**Ca sai của proposed: bị kéo về cảnh đông người lớn.** 5/20 ảnh proposed không có lỗi: 57672, 36494, 439180, 570688, 97988.
+- Ví dụ 36494: quán cà phê đông người, có 14 nhãn người nhưng ai cũng cao từ 32 px trở lên.
+- Các ảnh này có 11–14 nhãn người nhưng gần như không có người nhỏ. Ảnh 57672 có 1 người nhỏ và người đó đã được phát hiện.
+- Nguyên nhân: khung "nhỏ" của cách AC là khung dự đoán cao dưới 48 px (nới 1,5 lần), và có thêm thành phần mật độ C. Cảnh đông thì có nhiều khung dự đoán lệch hoặc bị cắt (tay, đầu, người bị che), nên điểm cao dù không có người nhỏ thật.
+- Các ca sai tập trung ở cuối danh sách (hạng 18–20). Như vậy thứ hạng vẫn có ý nghĩa: tín hiệu mạnh nhất ở đầu danh sách.
+
+**Giới hạn của cách xác minh:**
+1. Không có cận dưới cho chiều cao. Trên dev, 43/43 người cao dưới 10 px đều bị sót, nên ảnh có người vài pixel luôn được tính là có lỗi.
+2. Chỉ xét chiều cao khung. Người lớn bị che (ví dụ khán giả sau tường ở ảnh 266892) có khung thấp dưới 32 px cũng được tính là "người nhỏ".
+3. Khớp nhãn và dự đoán không theo kiểu một-một. Cảnh đông có thể bị đếm thiếu số ca bỏ sót.
+4. Nhãn COCO thưa ở đám đông xa (ví dụ khán đài ảnh 427997). Trong 13 ca kiểm bằng mắt chưa thấy nhãn sai rõ ràng.
+5. Cùng một detector vừa dùng để chọn vừa dùng để xác minh. Kết quả chỉ chứng minh cách *tìm ảnh lỗi* hiệu quả, không chứng minh mô hình sẽ tốt hơn sau khi huấn luyện lại.
+
+**Bước tiếp theo:**
+- Thêm tín hiệu phạt cảnh đông người lớn, ví dụ trừ điểm theo số khung chắc chắn (conf ≥ 0,30) cao trên 64 px. Cũng có thể thử ý tưởng B (chạy lại ở imgsz 1280 hoặc SAHI, đếm người tìm thêm). Kiểm trên dev trước, rồi chọn và khóa lại trên một **pool mới** (ví dụ 1.193 ảnh chưa dùng), không chọn lại trên pool cũ.
+- Báo thêm kết quả với cận dưới 8 hoặc 10 px, và thử K = 50 để giảm sai số.
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+**Đóng góp** (chi tiết theo lịch sử commit và pull request #1–#3):
+
+| Thành viên | Vai trò | Đã làm |
+|---|---|---|
+| TV1 · Lê Hoàng Đức | Dữ liệu và quyền sử dụng | Kiểm quyền sử dụng (`rights_checked_by`), mục "Dữ liệu và quyền sử dụng". Vì mạng của TV1 kém, bước tải COCO và chạy `01_data.py` do TV4 chạy thay. |
+| TV2 · Trần Nguyễn Hữu Phúc | Detector và xác minh | `02_detect_verify.py` (detect, verify), `demo_one_image.py`, mục "Cài đặt và chạy lại", phân tích lỗi trên dev, kiểm bằng mắt 13 ca |
+| TV3 · Vũ Văn Long | Cách tìm | `03_method.py`, thử 7 cách tính điểm trên dev, chốt AC, chọn top-20, mục "Vấn đề và nghiên cứu" |
+| TV4 · Ngô Ngọc Trường (nhóm trưởng) | Đối chứng, kết quả, nộp bài | Dựng repo và khung code, chạy `01_data.py`, khóa danh sách, `report`, ảnh minh họa, mục "Đối chứng và kết quả", ghép báo cáo, `submission.json` |
+
+**Demo:**
+1. TV1: cách chia tập dev/pool và lý do tách hai tập (seed 16, `splits.json`).
+2. TV2: chạy lại detector trên một ảnh và vẽ khung: `python A/src/demo_one_image.py 364884`.
+3. TV3: giải thích cách AC và **một ca sai**. Ảnh 36494 (quán cà phê đông người) được xếp hạng 11 vì có nhiều khung dự đoán thấp và mờ do người bị che. Thực tế cả 14 người đều cao từ 32 px, nên ảnh không có người nhỏ bị sót.
+4. TV4: chạy `python A/src/04_results.py report` để in bảng 4/20 so với 15/20 (+55 điểm phần trăm), rồi giải thích quy trình khóa danh sách trước khi mở nhãn (commit `cec8831` trước `ecb0498`).
+
+**Thử thách bổ sung:** kiểm tra may rủi bằng phân phối siêu bội ở mục "Đối chứng và kết quả".
