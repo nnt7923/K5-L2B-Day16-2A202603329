@@ -82,7 +82,32 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+**Phạm vi.** Ảnh có người trong COCO val2017. Detector là YOLOv8n, imgsz 640. Lỗi mục tiêu là ảnh có ít nhất một người (theo nhãn gốc) cao dưới 32 px mà không có dự đoán nào với conf ≥ 0,30 khớp được với IoU ≥ 0,50. Bài toán: với cùng K = 20 ảnh lấy từ cùng kho pool 1000 ảnh, cách tìm của nhóm phải tìm được nhiều ảnh lỗi hơn cách chọn ngẫu nhiên.
+
+**Giả thuyết.** Mô hình thường vẫn "thấy lờ mờ" người nhỏ. Những người này tạo ra khung có độ tin cậy thấp (0,05 ≤ conf < 0,30) và bị cắt ở ngưỡng 0,30. Vì vậy, ảnh có nhiều khung người nhỏ độ tin cậy thấp, cùng với cảnh có nhiều người nhỏ, nhiều khả năng chứa người bị bỏ sót. Cách tìm chỉ cần dự đoán của mô hình, không cần nhãn của pool.
+
+**Tài liệu đã đọc.**
+- Akyon, Altinuc, Temizel (2022). *Slicing Aided Hyper Inference and Fine-tuning for Small Object Detection*. ICIP 2022, arXiv:2202.06934. Bài này cho thấy detector chạy ở độ phân giải gốc bỏ sót nhiều vật thể nhỏ, và cắt ô hoặc phóng to giúp tìm lại chúng. Nhóm dựa vào đây để chọn người nhỏ làm lỗi mục tiêu và đặt ý tưởng B (chạy lại ở 1280 hoặc SAHI) làm hướng mở rộng.
+- Settles (2009). *Active Learning Literature Survey*. University of Wisconsin–Madison, Technical Report 1648. Bài này trình bày *uncertainty sampling*: ưu tiên mẫu mà mô hình không chắc chắn. Ý tưởng A áp dụng nguyên lý này: khung có conf nằm dưới ngưỡng là tín hiệu không chắc chắn.
+
+**Phát triển trên dev.** Chỉ dùng nhãn dev (`outputs/dev_gt.json`), không đọc nhãn pool. Code ở [src/03_method.py](src/03_method.py), kết quả ở [outputs/dev_eval.json](outputs/dev_eval.json). "Khung nhỏ" là khung dự đoán cao dưới 48 px (1,5 × 32), nới rộng ra vì khung dự đoán có thể lệch so với nhãn.
+
+| Cách | Điểm số của một ảnh | @20 | @50 | @100 | @127 |
+|---|---|---|---|---|---|
+| Ngẫu nhiên (trung bình 100 seed) | – | 4,9/20 | | | |
+| A | số khung nhỏ có conf < 0,30 | 19/20 | 46/50 | 79/100 | 91/127 |
+| C | số khung nhỏ, mọi conf | 19/20 | 45/50 | 83/100 | 91/127 |
+| **AC (đã chốt)** | **A + 0,5·C** | **19/20** | **46/50** | **80/100** | **94/127** |
+| A2 | như A, bỏ khung mờ trùng khung chắc chắn (IoU ≥ 0,3) | 19/20 | 46/50 | 78/100 | 91/127 |
+| A2w | tổng conf các khung của A2 | 19/20 | 46/50 | 76/100 | 86/127 |
+| C2 | số khung nhỏ có conf ≥ 0,30 | 17/20 | 43/50 | 70/100 | 78/127 |
+| A2C2 | A2 + 0,5·C2 | 19/20 | 45/50 | 80/100 | 93/127 |
+
+Tỷ lệ lỗi nền trên dev là 127/500 = 25,4%. Cột @127 lấy K bằng đúng số ảnh lỗi trong dev.
+
+**Lý do chọn AC.** Ở K = 20, sáu cách hòa nhau ở 19/20 (95%), nên K = 20 không đủ để phân biệt chúng. Nhóm chọn AC vì cách này không thua ở @20 và @50, và cao nhất ở @127. Như vậy thứ hạng ít phụ thuộc vào việc chọn K. AC cũng kết hợp hai tín hiệu bổ sung cho nhau: dự đoán mờ (A) và cảnh có nhiều người nhỏ (C). Bỏ khung trùng (A2) không cải thiện kết quả nên nhóm không dùng. AC là cách tất định (seed = null). Hàm điểm được chốt và commit (`fbe62ad`) **trước khi** chạy trên pool. Sau đó nhóm không sửa hàm nữa.
+
+**Lưu ý.** Dev chỉ có 500 ảnh và các cách chênh nhau vài ảnh, nên thứ tự giữa A, C và AC có thể đổi trên pool.
 
 ### Dữ liệu và quyền sử dụng
 
