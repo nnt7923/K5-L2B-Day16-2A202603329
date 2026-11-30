@@ -109,7 +109,7 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Cài đặt và chạy lại
 
-**Môi trường.** Python 3.14.7, ultralytics 8.4.215, torch 2.15.0 (bản CPU), pycocotools 2.0.11, pillow 13.0.0. Phiên bản chính thức của lần chạy nộp bài là dòng `ultralytics ... | torch ... | model ...` do `02_detect_verify.py detect` in ra; nếu chạy trên Colab thì ghi lại phiên bản ở đó. [TV2: đối chiếu và sửa dòng này sau khi chạy `detect` thật.]
+**Môi trường.** Python 3.14.7, ultralytics 8.4.215, torch 2.15.0 (bản CPU), pycocotools 2.0.11, pillow 13.0.0. Phiên bản chính thức của lần chạy nộp bài là dòng `ultralytics ... | torch ... | model ...` do `02_detect_verify.py detect` in ra; nếu chạy trên Colab thì ghi lại phiên bản ở đó. Lần chạy `detect` cho 1500 ảnh in ra: `ultralytics 8.4.215 | torch 2.15.0+cpu | model yolov8n.pt` (chạy bằng CPU).
 
 **Cài đặt** (ở thư mục gốc repo):
 
@@ -145,11 +145,13 @@ python A/src/04_results.py report          # TV4: bảng kết quả, selected.c
 
 Lệnh `verify` tự dừng nếu chưa có `outputs/locked_lists.json`, nên không thể mở nhãn pool trước khi khóa. Dữ liệu COCO và tệp `.pt` nằm ngoài repo (`data/`, bị `.gitignore`).
 
-**Bước chạy lại khi demo.** Chạy lại detector trên một ảnh và vẽ khung bằng `python A/src/04_results.py draw <img_id>`. Để xem riêng đầu ra detector của một ảnh:
+**Bước chạy lại khi demo.** Chạy lại detector trên một ảnh dev và vẽ khung (đỏ là người nhỏ bị bỏ sót, xanh lá là người nhỏ được phát hiện, xanh dương là dự đoán từ 0,30):
 
 ```
-python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').predict('data/val2017/<tên ảnh>.jpg', conf=0.05, classes=[0], imgsz=640, save=True)"
+python A/src/demo_one_image.py 364884
 ```
+
+Ảnh ra ở `A/outputs/private/demo_<img_id>.jpg` (không push). Lệnh chỉ nhận ảnh dev, nên không mở nhãn pool trước khi khóa danh sách. Sau khi khóa, `python A/src/04_results.py draw <img_id>` vẽ ảnh pool.
 
 ### Đối chứng và kết quả
 
