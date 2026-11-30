@@ -13,7 +13,7 @@ def detect():
     from ultralytics import YOLO
     import ultralytics, torch
     print("ultralytics", ultralytics.__version__, "| torch", torch.__version__, "| model", MODEL)
-    sp = json.load(open(OUT / "splits.json"))
+    sp = json.load(open(OUT / "splits.json", encoding="utf-8-sig"))  # utf-8-sig: chịu được tệp có BOM
     model = YOLO(MODEL)
     for role in ["dev", "pool"]:
         preds = {}
@@ -32,9 +32,9 @@ def verify():
     lock = OUT / "locked_lists.json"
     if not lock.exists():
         sys.exit("DỪNG: chưa có outputs/locked_lists.json. Phải khóa danh sách (04_results.py lock) trước khi mở nhãn pool.")
-    L = json.load(open(lock))
-    sp = json.load(open(OUT / "splits.json"))
-    pred = json.load(open(OUT / "pred_pool.json"))
+    L = json.load(open(lock, encoding="utf-8-sig"))
+    sp = json.load(open(OUT / "splits.json", encoding="utf-8-sig"))
+    pred = json.load(open(OUT / "pred_pool.json", encoding="utf-8-sig"))
     from pycocotools.coco import COCO
     coco = COCO(str(COCO_ANN))
 
