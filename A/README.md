@@ -90,7 +90,47 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+**Môi trường.** Python 3.14.7, ultralytics 8.4.215, torch 2.15.0 (bản CPU), pycocotools 2.0.11, pillow 13.0.0. Phiên bản chính thức của lần chạy nộp bài là dòng `ultralytics ... | torch ... | model ...` do `02_detect_verify.py detect` in ra; nếu chạy trên Colab thì ghi lại phiên bản ở đó. [TV2: đối chiếu và sửa dòng này sau khi chạy `detect` thật.]
+
+**Cài đặt** (ở thư mục gốc repo):
+
+```
+pip install -r requirements.txt
+```
+
+**Cấu hình** (`A/src/config.py`, đã chốt, không tự ý đổi):
+
+| Tham số | Giá trị | Ý nghĩa |
+| --- | --- | --- |
+| `SPLIT_SEED` | 16 | seed chia tập |
+| `N_DEV`, `N_POOL` | 500, 1000 | số ảnh dev và pool |
+| `MODEL` | `yolov8n.pt` | detector (ultralytics tự tải trọng số lần đầu) |
+| `IMGSZ` | 640 | kích thước ảnh đưa vào detector |
+| `CONF_SAVE` | 0,05 | lưu cả dự đoán tin cậy thấp |
+| `CONF_T` | 0,30 | ngưỡng tin cậy khi xác minh |
+| `IOU_T` | 0,50 | ngưỡng IoU khi xác minh |
+| `SMALL_H` | 32 | người nhỏ: khung nhãn gốc cao dưới 32 px |
+| `K`, `BASELINE_SEED` | 20, 16 | số ảnh chọn, seed đối chứng |
+
+**Thứ tự lệnh** (chi tiết và người phụ trách trong `A/src/README.md`):
+
+```
+python A/src/01_data.py                    # TV1: chia tập, manifest
+python A/src/02_detect_verify.py detect    # TV2: dự đoán trên dev và pool
+python A/src/03_method.py eval             # TV3: so các cách chấm điểm trên dev
+python A/src/03_method.py select           # TV3: chọn K ảnh, tạo proposed.json
+python A/src/04_results.py lock            # TV4: khóa danh sách, commit và push ngay
+python A/src/02_detect_verify.py verify    # TV2: mở nhãn pool, xác minh
+python A/src/04_results.py report          # TV4: bảng kết quả, selected.csv
+```
+
+Lệnh `verify` tự dừng nếu chưa có `outputs/locked_lists.json`, nên không thể mở nhãn pool trước khi khóa. Dữ liệu COCO và tệp `.pt` nằm ngoài repo (`data/`, bị `.gitignore`).
+
+**Bước chạy lại khi demo.** Chạy lại detector trên một ảnh và vẽ khung bằng `python A/src/04_results.py draw <img_id>`. Để xem riêng đầu ra detector của một ảnh:
+
+```
+python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').predict('data/val2017/<tên ảnh>.jpg', conf=0.05, classes=[0], imgsz=640, save=True)"
+```
 
 ### Đối chứng và kết quả
 
