@@ -48,9 +48,45 @@ Hình lưu ở `A/outputs/private/` (không push). Đỏ là người nhỏ bị
 5. **Detector nhỏ.** `yolov8n` ở `imgsz=640` vốn yếu với vật thể nhỏ, nên tỷ lệ lỗi cao là điều kiện của đề, không phải lỗi mã.
 6. **Cùng detector cho chọn và xác minh.** Nếu cách chọn dùng tín hiệu từ chính YOLO này, kết quả chỉ chứng minh khả năng chọn dữ liệu, không chứng minh recall tăng sau huấn luyện.
 
-## 4. Còn lại sau khi khóa danh sách `[CHỜ KẾT QUẢ]`
+## 4. Kết quả xác minh trên pool (sau khi khóa danh sách)
 
-- [ ] Chạy `python A/src/02_detect_verify.py verify`, ghi tỷ lệ lỗi toàn pool (`pool_rate`).
-- [ ] Dùng `python A/src/04_results.py draw <img_id>` kiểm bằng mắt 5 đến 10 ca của pool, nhất là các ca "sai" của cách đề xuất.
-- [ ] Ghi các ca do nhãn sai hoặc thiếu (nếu có) vào bảng ở mục 2.
-- [ ] Nhờ TV1 kiểm lại quyền chia sẻ của 3 ảnh minh họa trước khi push.
+Danh sách khóa ở commit `cec8831` (`locked_lists.json`, `locked_at` 2026-11-30T10:41:04, K=20, baseline seed 16, proposed là cách `AC`). `02_detect_verify.py verify` chạy sau khi danh sách đã nằm trên `main`; kết quả ở `A/outputs/verified.json`.
+
+| Cách | Ảnh có lỗi / K | Tỷ lệ |
+| --- | --- | --- |
+| baseline (ngẫu nhiên, seed 16) | 4/20 | 20% |
+| proposed (`AC`) | 15/20 | 75% |
+| Chênh lệch | | +55 điểm phần trăm |
+
+Tham chiếu: tỷ lệ lỗi trên toàn pool là 225/1000 = 22,5%, nên chọn ngẫu nhiên kỳ vọng khoảng 22,5%; baseline seed 16 ra 20%.
+
+## 5. Kiểm bằng mắt 8 ca của pool
+
+Dùng cùng cách vẽ với `04_results.py draw` (xanh dương là dự đoán từ 0,30, xám là dự đoán dưới 0,30, đỏ là người nhỏ bị bỏ sót, xanh lá là người nhỏ đã được phát hiện), ghi ra ngoài repo.
+
+**5 ca proposed bị sai** (đều không có người nhỏ bị bỏ sót):
+
+| img_id | Người nhỏ trong nhãn / bị bỏ sót | Quan sát | Phân loại |
+| --- | --- | --- | --- |
+| 57672 | 1 / 0 | Đội chèo thuyền đông người; detector có 13 dự đoán từ 0,30 và đã phát hiện người nhỏ duy nhất | cách chọn nhầm: cảnh đông kích hoạt tín hiệu nhưng người nhỏ lại được phát hiện |
+| 36494 | 0 / 0 | Quán cà phê đông, 14 nhãn người đều cao từ 32 px | cách chọn nhầm: cảnh đông người lớn |
+| 439180 | 0 / 0 | 14 nhãn người, không có người nhỏ | cách chọn nhầm: cảnh đông người lớn |
+| 570688 | 0 / 0 | 14 nhãn người, không có người nhỏ | cách chọn nhầm: cảnh đông người lớn |
+| 97988 | 0 / 0 | 13 nhãn người, không có người nhỏ | cách chọn nhầm: cảnh đông người lớn |
+
+Cả 5 ca sai có 11 đến 14 nhãn người nhưng gần như không có người cao dưới 32 px. Cách `AC` bị kéo về các cảnh đông người lớn, thay vì người nhỏ.
+
+**3 ca proposed đúng:**
+
+| img_id | Người nhỏ trong nhãn / bị bỏ sót | Quan sát |
+| --- | --- | --- |
+| 39405 | 9 / 8 | cảnh đông, nhiều người nhỏ bị bỏ sót |
+| 5586 | 9 / 9 | 5 dự đoán từ 0,30; toàn bộ người nhỏ bị bỏ sót |
+| 427997 | 10 / 10 | khán giả sân tennis ở khán đài; 2 dự đoán từ 0,30, 10 người nhỏ bị bỏ sót; khung nhãn trông hợp lý |
+
+**Về nhãn COCO sai hoặc thiếu:** trong 8 ca không có ca nhãn sai rõ ràng (khung không chứa người). Ở ảnh 427997 phần khán đài phía trên có rất nhiều người nhưng chỉ một phần nhỏ có khung nhãn, tức nhãn thưa trong vùng đông người xa. Điều này làm số ca bỏ sót bị đếm thiếu, không làm tăng ca sai. Cần kiểm thêm trước khi kết luận về chất lượng nhãn.
+
+## 6. Còn lại
+
+- [ ] Nhờ TV1 kiểm lại quyền chia sẻ của 3 ảnh minh họa mà TV4 chọn trước khi push (ảnh có `share_allowed=review` không được push).
+- [ ] Nếu nhóm muốn giảm ca sai: thêm đặc trưng loại cảnh đông người lớn vào cách chọn. Việc này sẽ đổi `proposed.json`, nên chỉ làm được nếu cả nhóm chấp nhận khóa lại (ghi lý do vào báo cáo).
